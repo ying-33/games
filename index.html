@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>上課轉書</title>
+<meta name="claude:search" content="A small toy where a school textbook spins on the fingertip of a chubby cartoon hand, in front of a classroom blackboard. Shake the phone, swipe, or press a button to keep it spinning; if it slows down it wobbles and falls, and if it spins too fast or too long the teacher throws chalk at it. Shows speed, turns and drops, with four textbooks to choose from. Also known as 轉書, book spinning, or a shake game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--board:light-dark(#1f5a48,#123a2f);--board2:light-dark(#2a6b57,#194a3c);--chalk:#f6f3e6;--frame:light-dark(#b87a42,#6b4325);--desk:light-dark(#e3a868,#4a2e1b);--ink:light-dark(#2b1708,#fbead6);--key:light-dark(#fff6e6,#2c1a0e);--hot:#ffd84d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 "LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+#stage{--w:min(44vw,27vh,250px);flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 45%,var(--board2),var(--board) 75%);border:solid var(--frame);border-width:10px 10px 14px;color:var(--chalk)}
+#top{position:absolute;inset:0 0 auto;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+h1{margin:0;font-size:clamp(30px,8vw,48px);line-height:1.05}
+#top p{margin:6px 0 0;font-size:17px;min-height:1.4em}
+#date{writing-mode:vertical-rl;font-size:15px;opacity:.85;flex:none}
+#scene{position:absolute;left:50%;top:50%;width:0;height:0;perspective:1000px}
+#hand{overflow:visible;position:absolute;left:50%;top:50%;width:calc(var(--w)*.95);transform:translateX(-50%)}
+.fx{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.chalk{width:54px;height:15px;margin:-7px 0 0 -27px;border-radius:4px 7px 7px 4px;background:linear-gradient(#fff8 0 30%,#0000 30% 70%,#0002 70%),var(--k);border:2.5px solid #4a3a30}
+.dust{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--k)}
+.bonk{font-size:44px;font-weight:700;line-height:1;color:#fff;margin:-22px 0 0 -44px;width:88px;text-align:center;text-shadow:0 0 6px #123a2f,0 2px 0 #123a2f}
+#plane,#plane *{position:absolute;transform-style:preserve-3d}
+#plane{transform:rotateX(60deg)}
+#disc{width:calc(var(--w)*1.72);height:calc(var(--w)*1.72);left:calc(var(--w)*-.86);top:calc(var(--w)*-.86);border-radius:50%;opacity:0;background:radial-gradient(circle,transparent 25%,var(--c) 62%,var(--c) 92%,#fff 93%,#fff 95%,transparent 96%)}
+#book{--h:calc(var(--w)*1.38);--t:calc(var(--w)*.13);width:var(--w);height:var(--h);left:calc(var(--w)/-2);top:calc(var(--h)/-2)}
+#book>*{backface-visibility:hidden}
+.cover,.back{inset:0;background:var(--c);border-radius:2px 5px 5px 2px}
+.cover{transform:translateZ(calc(var(--t)/2));color:#fff;overflow:hidden;box-shadow:inset calc(var(--w)*.05) 0 0 #0003}
+.back{transform:rotateY(180deg) translateZ(calc(var(--t)/2))}
+.cover b{left:14%;top:8%;font-size:calc(var(--w)*.27);line-height:1.05}
+.cover i{left:15%;top:30%;font:400 calc(var(--w)*.085)/1.2 inherit;font-style:normal}
+.cover svg{left:12%;bottom:7%;width:80%;height:52%}
+.spine{left:0;top:0;width:var(--t);height:100%;background:color-mix(in srgb,var(--c),#000 28%);transform:translateX(-50%) rotateY(-90deg)}
+.fore{right:0;top:0;width:var(--t);height:100%;background:repeating-linear-gradient(90deg,#fffaf0 0 2px,#d9cfbb 2px 3px);transform:translateX(50%) rotateY(90deg)}
+.head,.foot{left:0;width:100%;height:var(--t);background:repeating-linear-gradient(#fffaf0 0 2px,#d9cfbb 2px 3px)}
+.head{top:0;transform:translateY(-50%) rotateX(90deg)}.foot{bottom:0;transform:translateY(50%) rotateX(-90deg)}
+</style>
+<main id="stage">
+  <div id="top"><div><h1>上課轉書</h1><p id="say" aria-live="polite">搖手機，或用手指左右撥書</p></div><div id="date"></div></div>
+  <svg id="hand" viewBox="0 0 200 420" aria-hidden="true">
+    <defs><g id="hb"><rect x="75" y="4" width="50" height="170" rx="25"/><ellipse cx="126" cy="170" rx="66" ry="55"/><circle cx="142" cy="124" r="19"/><circle cx="168" cy="134" r="18"/><circle cx="186" cy="155" r="16"/><ellipse cx="58" cy="166" rx="16" ry="28" transform="rotate(-38 58 166)"/><rect x="88" y="195" width="76" height="60"/></g><clipPath id="hc"><use href="#hb"/></clipPath></defs>
+    <g transform="translate(26)"><path d="M54 250h92q20 60 24 180H30q4-120 24-180z" fill="#3d63b8" stroke="#7a4030" stroke-width="5"/></g>
+    <use href="#hb" fill="none" stroke="#7a4030" stroke-width="10" stroke-linejoin="round"/><use href="#hb" fill="#ffd3b3"/>
+    <g clip-path="url(#hc)"><path d="M112 0h20v104h80v130h-84q56-18 56-64 0-40-34-56l-38 4z" fill="#ffb995"/></g>
+    <path d="M126 112q-4 10-1 20M153 121q-5 8-3 17M176 141q-6 5-6 13M73 160q6 6 6 14" fill="none" stroke="#7a4030" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(26)"><rect x="44" y="232" width="112" height="32" rx="16" fill="#fff" stroke="#7a4030" stroke-width="5"/><circle cx="136" cy="248" r="5" fill="#ffd84d" stroke="#7a4030" stroke-width="2.5"/></g>
+  </svg>
+  <div id="scene"><div id="plane"><div id="disc"></div><div id="book"><div class="back"></div><div class="spine"></div><div class="fore"></div><div class="head"></div><div class="foot"></div><div class="cover"><b id="subj"></b><i id="vol"></i><svg id="art" viewBox="0 0 100 80" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></svg></div></div></div></div>
+</main>
+<style>
+#panel{flex:none;width:100%;max-width:680px;margin:auto;padding:12px 16px max(14px,env(safe-area-inset-bottom))}
+#nums{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:8px;margin:0 0 12px;align-items:end}
+#nums div{display:flex;flex-direction:column-reverse}
+dt{font-size:14px}dd{margin:0;font-size:24px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+#nums div:first-child dd{font-size:42px;line-height:1}
+#books,#acts{display:flex;gap:8px}#acts{margin-top:8px}
+#books button{flex:1;background:var(--c);color:#fff;border-radius:3px 7px 7px 3px;box-shadow:inset 6px 0 0 #0003;padding:0 4px 0 10px;font-weight:700}
+#books [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#acts button{flex:1;border-radius:10px;background:var(--key);font-weight:700;min-height:50px}
+#acts #shake{background:var(--hot);color:#2b1708}
+#note{margin:8px 0 0;font-size:14px}
+[hidden]{display:none!important}
+</style>
+<section id="panel">
+  <dl id="nums"><div><dt>每分鐘轉數</dt><dd id="rpm">0</dd></div><div><dt>圈數</dt><dd id="turns">0</dd></div><div><dt>最快</dt><dd id="best">0</dd></div><div><dt>掉書</dt><dd id="drops">0</dd></div><div><dt>中粉筆</dt><dd id="hits">0</dd></div></dl>
+  <div id="books"></div>
+  <div id="acts"><button id="shake">開啟搖一搖</button><button id="flick">轉一下</button></div>
+  <p id="note" role="status" hidden></p>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const MAX=calm?500:2600;
+const B=[
+ ['數學','第三冊','#d8402f','<path d="M8 70h84M14 76V6M18 12q32 100 66 0"/><path d="M62 70V48H40"/>'],
+ ['國文','第二冊','#2766b0','<path d="M72 4 40 46M40 46q-16 4-18 26 20-4 24-20z"/><path d="M58 72h34"/>'],
+ ['英文','第四冊','#b96a00','<path d="M6 70 24 14l18 56M12 52h24M56 14v56h14q16 0 16-15T70 41H56h10q14 0 14-14T66 14z"/>'],
+ ['歷史','第一冊','#74459a','<path d="M8 72h84M14 62h72M18 30h64L50 8zM26 32v28M42 32v28M58 32v28M74 32v28"/>']];
+const L=[[0,'快停了，再搖！'],[70,'手感還行'],[140,'隔壁同學開始看你'],[230,'全班都在看'],[320,'老師也停下來看'],[395,'書要起飛了！']];
+let a=-25,w=200,turns=0,drops=0,best=0,book=0,live=false,begun=false,hits=0,fast=0,long=0,cool=0,hold=0,jolt=0,nf=0,ps=[],mode='spin',ft=0,wob=0,last=0,said='';
+try{best=+localStorage.getItem('spin-best')||0;book=(+localStorage.getItem('spin-book')||0)%4}catch{}
+const say=t=>{if(performance.now()>=hold&&t!==said){said=t;$('say').textContent=t}};
+const tell=(t,ms)=>{hold=0;say(t);hold=performance.now()+ms};
+// 老師的粉筆
+const K=['#fffdf2','#ffb3c1','#ffe27a','#a9dcff'],R=n=>(Math.random()*2-1)*n;
+function fx(cls,k,o,text=''){const el=document.createElement('div');el.className='fx '+cls;el.style.setProperty('--k',k);el.textContent=text;el.ariaHidden='true';el.style.transform=`translate(${o.x}px,${o.y}px)`;s.append(el);ps.push({el,age:0,r:0,vr:0,vx:0,vy:0,g:0,z:1,...o})}
+function chalk(){const W=s.clientWidth,H=s.clientHeight,left=Math.random()<.5,x=left?-40:W+40,y=H*(.05+Math.random()*.25),bw=$('book').offsetWidth;
+ fx('chalk',K[nf++%4],{x,y,x0:x,y0:y,tx:W/2+R(bw*.3),ty:H/2+R(bw*.12),fly:.5,vr:left?900:-900})}
+function hit(p){const k=p.el.style.getPropertyValue('--k'),d=p.tx>p.x0?-1:1;
+ p.fly=0;p.max=.9;p.vx=d*(140+Math.random()*120);p.vy=-330;p.g=1300;
+ for(let i=0;i<8;i++)fx('dust',k,{x:p.tx,y:p.ty,vx:R(170),vy:R(130)-40,z:.5+Math.random()*.7,max:.6});
+ fx('bonk',k,{x:p.tx,y:p.ty-34,vy:-60,r:R(14),max:.7},'咚！');
+ hits++;w*=.55;jolt=1;try{navigator.vibrate?.(60)}catch{}}
+function fly(dt){const old=ps;ps=[];const keep=old.filter(p=>{p.age+=dt;p.r+=p.vr*dt;
+  if(p.fly){const q=Math.min(1,p.age/p.fly);p.x=p.x0+(p.tx-p.x0)*q;p.y=p.y0+(p.ty-p.y0)*q-Math.sin(q*Math.PI)*50;p.z=1.7-.7*q;
+   if(q===1){p.age=0;if(mode==='spin')hit(p);else{p.fly=0;p.max=.6;p.vx=(p.tx-p.x0)*2;p.vy=200;p.g=900}}}
+  else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.age>p.max){p.el.remove();return false}p.el.style.opacity=Math.min(1,2*(1-p.age/p.max))}
+  p.el.style.transform=`translate(${p.x}px,${p.y}px) rotate(${p.r}deg) scale(${p.z})`;return true});ps=keep.concat(ps)}
+function teacher(r,dt){cool-=dt;long+=dt;fast=r>=380?fast+dt:0;if(cool>0)return;
+ if(fast>.8){chalk();cool=2.4;fast=0;tell('老師：轉那麼快是要起飛嗎！',1900)}
+ else if(long>20){chalk();cool=Math.max(1.6,5-(long-20)/10);tell(long<32?'老師：還轉！轉多久了！':'老師：你給我到後面罰站！',1900)}}
+const note=t=>{$('note').textContent=t;$('note').hidden=!t};
+function pick(i){book=i;const b=B[i];$('scene').style.setProperty('--c',b[2]);$('subj').textContent=b[0];$('vol').textContent=b[1];$('art').innerHTML=b[3];
+ [...$('books').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));try{localStorage.setItem('spin-book',i)}catch{}}
+$('books').innerHTML=B.map(b=>`<button style="--c:${b[2]}">${b[0]}</button>`).join('');
+[...$('books').children].forEach((e,i)=>e.onclick=()=>pick(i));
+function kick(v){if(mode==='fall')return;begun=true;mode='spin';w=Math.max(-MAX,Math.min(MAX,w+v));if(v&&Math.abs(w)<150)w=Math.sign(v)*150}
+const dir=()=>w<0?-1:1;
+// 搖晃
+let g=null,mt=0;
+function motion(e){
+ const p=e.acceleration,q=e.accelerationIncludingGravity;let m;
+ if(p&&p.x!=null)m=Math.hypot(p.x,p.y,p.z);
+ else if(q&&q.x!=null){g=g||[q.x,q.y,q.z];const v=[q.x,q.y,q.z];g=g.map((n,i)=>n*.9+v[i]*.1);m=Math.hypot(...v.map((n,i)=>n-g[i]))}
+ else return;
+ if(!live){live=true;$('shake').hidden=true;note('');say('可以搖了！')}
+ const t=performance.now(),dt=Math.min(.05,(t-mt)/1000);mt=t;
+ if(m>6)kick(dir()*(m-6)*dt*75);
+}
+const D=window.DeviceMotionEvent,NO='這個視窗讀不到手機的晃動，先用手指左右撥書。';
+addEventListener('devicemotion',motion);
+$('shake').onclick=async()=>{
+ try{if(D&&D.requestPermission){if(await D.requestPermission()!=='granted')return note('沒有取得動作感測的權限，先用手指左右撥書。');removeEventListener('devicemotion',motion);addEventListener('devicemotion',motion)}}catch{return note(NO)}
+ try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
+ setTimeout(()=>{if(!live)note(NO)},1200);
+};
+// 手指撥、按鈕、鍵盤
+let px=null;const s=$('stage');
+s.onpointerdown=e=>{px=e.clientX;try{s.setPointerCapture(e.pointerId)}catch{}};
+s.onpointermove=e=>{if(px===null)return;kick((e.clientX-px)*-2.2);px=e.clientX};
+s.onpointerup=s.onpointercancel=()=>px=null;
+$('flick').onclick=()=>kick(dir()*420);
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();kick(dir()*420)}});
+function draw(){
+ const v=Math.abs(w);let y=0,rx=0,ry=0;
+ if(mode==='fall'){y=ft*ft*1500;ry=ft*260;rx=ft*120}
+ else if(mode==='spin'&&!calm){const k=v<260?(260-v)/260*13:v/MAX*2.5;rx=Math.sin(wob)*k;ry=Math.cos(wob)*k+Math.sin(jolt*22)*jolt*16}
+ $('plane').style.transform=`translateY(${y}px) rotateX(${60+rx}deg) rotateY(${ry}deg)`;
+ $('book').style.transform=`rotateZ(${a}deg)`;
+ $('disc').style.opacity=mode==='fall'?0:Math.max(0,Math.min(.6,(v-700)/2200));
+ $('rpm').textContent=Math.round(v/6);$('turns').textContent=Math.floor(turns);$('best').textContent=Math.round(best);$('drops').textContent=drops;$('hits').textContent=hits;
+}
+function tick(t){
+ const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(mode==='fall'){ft+=dt;a+=w*dt;if(ft>1.1){mode='rest';w=0;a=-25;say(live?'掉了！搖一下再來':'掉了！撥一下再來')}}
+ else if(mode==='spin'){
+  if(begun){w*=Math.exp(-dt*.32);turns+=Math.abs(w)*dt/360;
+   const r=Math.abs(w)/6;if(r>best){best=r}
+   say(L.filter(l=>r>=l[0]).pop()[1]);teacher(r,dt);
+   if(Math.abs(w)<75){mode='fall';ft=0;drops++;long=fast=0;tell('啊——',900);try{localStorage.setItem('spin-best',best);navigator.vibrate?.(120)}catch{}}}
+  a+=w*dt;wob+=dt*9}
+ jolt*=Math.exp(-dt*5);fly(dt);draw();requestAnimationFrame(tick);
+}
+const n=new Date();$('date').textContent=`${n.getMonth()+1}月${n.getDate()}日 星期${'日一二三四五六'[n.getDay()]}`;
+addEventListener('pagehide',()=>{try{localStorage.setItem('spin-best',best)}catch{}});
+pick(book);
+const h=window.claude?.hot,start=d=>{if(d&&d.turns){turns=+d.turns||0;drops=+d.drops||0;hits=+d.hits||0}requestAnimationFrame(tick)};
+h?.snapshot?.(()=>({turns,drops,hits}));
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body>
+</html>
