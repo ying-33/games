@@ -44,6 +44,17 @@ h1{margin:0;font-size:clamp(30px,8vw,48px);line-height:1.05}
 .cover svg{left:12%;bottom:7%;width:80%;height:52%}
 .spine{left:0;top:0;width:var(--t);height:100%;background:color-mix(in srgb,var(--c),#000 28%);transform:translateX(-50%) rotateY(-90deg)}
 .fore{right:0;top:0;width:var(--t);height:100%;background:repeating-linear-gradient(90deg,#fffaf0 0 2px,#d9cfbb 2px 3px);transform:translateX(50%) rotateY(90deg)}
+.card{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#0006;z-index:5;cursor:default}
+.card>div{width:min(100%,340px);background:#fffaf0;color:#2b1708;border-radius:6px;padding:18px 20px 16px;box-shadow:0 10px 30px #0008;transform:rotate(-1.5deg);background-image:repeating-linear-gradient(#fffaf0 0 27px,#d9e4f2 27px 28px);border-left:6px double #e8a0a0}
+.card h2{margin:0;font-size:28px;line-height:1.1}.card .d{float:right;font-size:14px;opacity:.75;margin-top:6px}
+.card .bk{margin:6px 0 10px;font-size:15px}.card .bk span{display:inline-block;width:12px;height:16px;border-radius:2px 4px 4px 2px;background:var(--c);vertical-align:-2px;margin-right:6px}
+.card .big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:0 0 10px}
+.card .big b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.card .big small{font-size:13px}
+.card .new{display:inline-block;background:#e8483a;color:#fff;font-size:11px;border-radius:9px;padding:0 6px;margin-left:2px;vertical-align:2px}
+.card .ln{margin:2px 0;font-size:15px}.card .cm{margin:10px 0 4px;font-size:22px;font-weight:700;color:#c0392b;transform:rotate(-2deg)}
+.card .rec{margin:8px 0 0;padding-top:6px;border-top:1px dashed #b9a98f;font-size:13px;opacity:.85}
+.card .url{margin:6px 0 12px;font-size:12px;opacity:.6}
+.card button{width:100%;border-radius:10px;background:#ffd84d;color:#2b1708;font-weight:700;font-size:18px}
 .head,.foot{left:0;width:100%;height:var(--t);background:repeating-linear-gradient(#fffaf0 0 2px,#d9cfbb 2px 3px)}
 .head{top:0;transform:translateY(-50%) rotateX(90deg)}.foot{bottom:0;transform:translateY(50%) rotateX(-90deg)}
 </style>
@@ -58,6 +69,7 @@ h1{margin:0;font-size:clamp(30px,8vw,48px);line-height:1.05}
     <g transform="translate(26)"><rect x="44" y="232" width="112" height="32" rx="16" fill="#fff" stroke="#7a4030" stroke-width="5"/><circle cx="136" cy="248" r="5" fill="#ffd84d" stroke="#7a4030" stroke-width="2.5"/></g>
   </svg>
   <div id="scene"><div id="plane"><div id="disc"></div><div id="book"><div class="back"></div><div class="spine"></div><div class="fore"></div><div class="head"></div><div class="foot"></div><div class="cover"><b id="subj"></b><i id="vol"></i><svg id="art" viewBox="0 0 100 80" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></svg></div></div></div></div>
+  <div id="card" class="card" role="dialog" aria-label="這一局的成績單" hidden></div>
 </main>
 <style>
 #panel{flex:none;width:100%;max-width:680px;margin:auto;padding:12px 16px max(14px,env(safe-area-inset-bottom))}
@@ -92,8 +104,8 @@ const B=[
  ['英文','第四冊','#b96a00','<path d="M6 70 24 14l18 56M12 52h24M56 14v56h14q16 0 16-15T70 41H56h10q14 0 14-14T66 14z"/>'],
  ['歷史','第一冊','#74459a','<path d="M8 72h84M14 62h72M18 30h64L50 8zM26 32v28M42 32v28M58 32v28M74 32v28"/>']];
 const L=[[0,'快停了，再搖！'],[70,'手感還行'],[140,'隔壁同學開始看你'],[230,'全班都在看'],[320,'老師也停下來看'],[395,'書要起飛了！']];
-let dg=-1,dside=1,dxNow=0,dA=100,dodges=0,pend=null,a=-25,w=200,turns=0,drops=0,best=0,book=0,live=false,begun=false,hits=0,fast=0,long=0,cool=0,hold=0,jolt=0,nf=0,ps=[],mode='spin',ft=0,wob=0,last=0,said='';
-try{best=+localStorage.getItem('spin-best')||0;book=(+localStorage.getItem('spin-book')||0)%4}catch{}
+let card=false,rd={},rec={turns:0,time:0,peak:0,dodges:0},dg=-1,dside=1,dxNow=0,dA=100,dodges=0,pend=null,a=-25,w=200,turns=0,drops=0,best=0,book=0,live=false,begun=false,hits=0,fast=0,long=0,cool=0,hold=0,jolt=0,nf=0,ps=[],mode='spin',ft=0,wob=0,last=0,said='';
+try{rec={...rec,...JSON.parse(localStorage.getItem('spin-rec')||'{}')};best=+localStorage.getItem('spin-best')||0;book=(+localStorage.getItem('spin-book')||0)%4}catch{}
 const say=t=>{if(performance.now()>=hold&&t!==said){said=t;$('say').textContent=t}};
 const tell=(t,ms)=>{hold=0;say(t);hold=performance.now()+ms};
 // 老師的粉筆
@@ -106,7 +118,7 @@ function chalk(left,y){const W=s.clientWidth,H=s.clientHeight,x=left?-40:W+40,bw
  fx('chalk',K[nf++%4],{x,y,x0:x,y0:y,tx:W/2+R(bw*.3),ty:H/2+R(bw*.12),fly:.75,vr:left?900:-900})}
 function miss(p,f){p.fly=0;p.max=.8;p.vx=(p.tx-p.x0)/f;p.vy=(p.ty-p.y0)/f+80;p.g=400;
  fx('bonk yay','',{x:s.clientWidth/2+dxNow,y:p.ty-70,vy:-60,max:.8},'閃過！');
- dodges++;tell(['老師：哼，算你閃得快','老師：還敢閃！','全班：喔——！'][Math.floor(Math.random()*3)],1400)}
+ dodges++;rd.dodges++;tell(['老師：哼，算你閃得快','老師：還敢閃！','全班：喔——！'][Math.floor(Math.random()*3)],1400)}
 // 閃：整隻手連書往旁邊躲
 const DUR=.55;
 function dodge(side){if(dg>-.2||mode==='fall')return;
@@ -116,7 +128,7 @@ function hit(p){const k=p.el.style.getPropertyValue('--k'),d=p.tx>p.x0?-1:1;
  p.fly=0;p.max=.9;p.vx=d*(140+Math.random()*120);p.vy=-330;p.g=1300;
  for(let i=0;i<8;i++)fx('dust',k,{x:p.tx,y:p.ty,vx:R(170),vy:R(130)-40,z:.5+Math.random()*.7,max:.6});
  fx('bonk',k,{x:p.tx,y:p.ty-34,vy:-60,r:R(14),max:.7},'咚！');
- hits++;w*=.55;jolt=1;try{navigator.vibrate?.(60)}catch{}}
+ hits++;rd.hits++;w*=.55;jolt=1;try{navigator.vibrate?.(60)}catch{}}
 function fly(dt){const old=ps;ps=[];const keep=old.filter(p=>{p.age+=dt;p.r+=p.vr*dt;
   if(p.fly){const q=Math.min(1,p.age/p.fly);p.x=p.x0+(p.tx-p.x0)*q;p.y=p.y0+(p.ty-p.y0)*q-Math.sin(q*Math.PI)*50;p.z=1.7-.7*q;
    if(q===1){const f=p.fly;p.age=0;if(mode==='spin'&&Math.abs(dxNow)>dA*.55)miss(p,f);else if(mode==='spin')hit(p);else{p.fly=0;p.max=.6;p.vx=(p.tx-p.x0)*2;p.vy=200;p.g=900}}}
@@ -126,12 +138,30 @@ function teacher(r,dt){cool-=dt;long+=dt;fast=r>=380?fast+dt:0;if(cool>0||pend)r
  const T=t=>tell(!dodges&&!hits?'老師要丟粉筆了！快按「閃」或往下撥':t,1900);
  if(fast>.8){warn();cool=2.4;fast=0;T('老師：轉那麼快是要起飛嗎！')}
  else if(long>20){warn();cool=Math.max(1.6,5-(long-20)/10);T(long<32?'老師：還轉！轉多久了！':'老師：你給我到後面罰站！')}}
+// 成績單：書掉下來時跳出來，方便截圖
+const CM=[[0,'還在暖手'],[10,'下課再練練'],[30,'上課偷轉小高手'],[80,'全班的偶像'],[160,'老師都服了'],[300,'轉書之神']];
+function report(){const n=new Date(),T=Math.floor(rd.turns),S=Math.round(rd.time),P=Math.round(rd.peak),b=B[rd.book],nw={};
+ for(const[k,v]of[['turns',T],['time',S],['peak',P],['dodges',rd.dodges]])if(v>(rec[k]||0)){nw[k]=1;rec[k]=v}
+ try{localStorage.setItem('spin-rec',JSON.stringify(rec))}catch{}
+ const N=k=>nw[k]?'<span class="new">新紀錄</span>':'';
+ $('card').innerHTML=`<div><span class="d">${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}</span><h2>轉書成績單</h2>
+ <p class="bk" style="--c:${b[2]}"><span></span>${b[0]} ${b[1]}</p>
+ <div class="big"><div><b>${T}</b><small>圈${N('turns')}</small></div><div><b>${S}</b><small>秒${N('time')}</small></div><div><b>${P}</b><small>最快轉/分${N('peak')}</small></div></div>
+ <p class="ln">中粉筆 <b>${rd.hits}</b> 次 · 閃過粉筆 <b>${rd.dodges}</b> 次${N('dodges')}</p>
+ <p class="cm">${CM.filter(c=>T>=c[0]).pop()[1]}</p>
+ <p class="rec">我的紀錄：最多 ${rec.turns} 圈 · 最久 ${rec.time} 秒 · 最快 ${rec.peak} 轉/分 · 最多閃 ${rec.dodges} 次</p>
+ <p class="url">上課轉書 · ying-33.github.io/games</p>
+ <button id="again">再來一局</button></div>`;
+ card=true;$('card').hidden=false;$('again').onclick=closeCard;setTimeout(()=>$('again').focus({preventScroll:true}),50)}
+function closeCard(){card=false;$('card').hidden=true;kick(dir()*420)}
+$('card').onpointerdown=e=>e.stopPropagation();
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 function pick(i){book=i;const b=B[i];$('scene').style.setProperty('--c',b[2]);$('subj').textContent=b[0];$('vol').textContent=b[1];$('art').innerHTML=b[3];
  [...$('books').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));try{localStorage.setItem('spin-book',i)}catch{}}
 $('books').innerHTML=B.map(b=>`<button style="--c:${b[2]}">${b[0]}</button>`).join('');
 [...$('books').children].forEach((e,i)=>e.onclick=()=>pick(i));
-function kick(v){if(mode==='fall')return;begun=true;mode='spin';w=Math.max(-MAX,Math.min(MAX,w+v));if(v&&Math.abs(w)<150)w=Math.sign(v)*150}
+const newRound=()=>{rd={turns:0,time:0,peak:0,hits:0,dodges:0,book}};newRound();
+function kick(v){if(mode==='fall'||card)return;if(mode==='rest')newRound();begun=true;mode='spin';w=Math.max(-MAX,Math.min(MAX,w+v));if(v&&Math.abs(w)<150)w=Math.sign(v)*150}
 const dir=()=>w<0?-1:1;
 // 搖晃
 let g=null,mt=0;
@@ -158,7 +188,7 @@ s.onpointermove=e=>{if(px===null)return;if(!dsw&&e.clientY-py>45){dsw=true;dodge
 s.onpointerup=s.onpointercancel=()=>px=null;
 $('flick').onclick=()=>kick(dir()*420);
 $('dodge').onclick=()=>dodge();
-addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();kick(dir()*420)}
+addEventListener('keydown',e=>{if(card){if(e.code==='Escape')closeCard();return}if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();kick(dir()*420)}
  else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();dodge()}else if(e.code==='ArrowLeft'){e.preventDefault();dodge(-1)}else if(e.code==='ArrowRight'){e.preventDefault();dodge(1)}});
 function draw(){
  const v=Math.abs(w);let y=0,rx=0,ry=0;
@@ -174,10 +204,11 @@ function draw(){
 }
 function tick(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
- if(mode==='fall'){ft+=dt;a+=w*dt;if(ft>1.1){mode='rest';w=0;a=-25;say(live?'掉了！搖一下再來':'掉了！撥一下再來')}}
+ if(mode==='fall'){ft+=dt;a+=w*dt;if(ft>1.1){mode='rest';w=0;a=-25;say(live?'掉了！搖一下再來':'掉了！撥一下再來');if(rd.time>=1)report()}}
  else if(mode==='spin'){
   if(begun){w*=Math.exp(-dt*.32);turns+=Math.abs(w)*dt/360;
    const r=Math.abs(w)/6;if(r>best){best=r}
+   rd.turns+=Math.abs(w)*dt/360;rd.time+=dt;if(r>rd.peak)rd.peak=r;
    say(L.filter(l=>r>=l[0]).pop()[1]);teacher(r,dt);
    if(Math.abs(w)<75){mode='fall';pend=null;ft=0;drops++;long=fast=0;tell('啊——',900);try{localStorage.setItem('spin-best',best);navigator.vibrate?.(120)}catch{}}}
   a+=w*dt;wob+=dt*9}
