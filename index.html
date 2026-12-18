@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>上課轉書</title>
-<meta name="claude:search" content="A small toy where a school textbook spins on the fingertip of a chubby cartoon hand, in front of a classroom blackboard. Shake the phone, swipe, or press a button to keep it spinning; if it slows down it wobbles and falls, and if it spins too fast or too long the teacher throws chalk at it. Shows speed, turns and drops, with four textbooks to choose from. Also known as 轉書, book spinning, or a shake game.">
+<meta name="claude:search" content="A small toy where a school textbook spins on the fingertip of a chubby cartoon hand, in front of a classroom blackboard. Shake the phone, swipe, or press a button to keep it spinning; if it slows down it wobbles and falls, and if it spins too fast or too long the teacher throws chalk at it, which you can dodge. Shows speed, turns and drops, with four textbooks to choose from. Also known as 轉書, book spinning, or a shake game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light dark;--board:light-dark(#1f5a48,#123a2f);--board2:light-dark(#2a6b57,#194a3c);--chalk:#f6f3e6;--frame:light-dark(#b87a42,#6b4325);--desk:light-dark(#e3a868,#4a2e1b);--ink:light-dark(#2b1708,#fbead6);--key:light-dark(#fff6e6,#2c1a0e);--hot:#ffd84d}
@@ -23,11 +23,13 @@ button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h1{margin:0;font-size:clamp(30px,8vw,48px);line-height:1.05}
 #top p{margin:6px 0 0;font-size:17px;min-height:1.4em}
 #date{writing-mode:vertical-rl;font-size:15px;opacity:.85;flex:none}
-#scene{position:absolute;left:50%;top:50%;width:0;height:0;perspective:1000px}
-#hand{overflow:visible;position:absolute;left:50%;top:50%;width:calc(var(--w)*.95);transform:translateX(-50%)}
+#scene{position:absolute;left:50%;top:50%;width:0;height:0;perspective:1000px;transform:translateX(var(--dx,0px))}
+#hand{overflow:visible;position:absolute;left:50%;top:50%;width:calc(var(--w)*.95);transform-origin:50% 100%;transform:translateX(calc(-50% + var(--dx,0px))) rotate(var(--dr,0deg))}
 .fx{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .chalk{width:54px;height:15px;margin:-7px 0 0 -27px;border-radius:4px 7px 7px 4px;background:linear-gradient(#fff8 0 30%,#0000 30% 70%,#0002 70%),var(--k);border:2.5px solid #4a3a30}
 .dust{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--k)}
+.warn{font-size:56px;font-weight:700;line-height:1;color:var(--hot);margin:-28px 0 0 -20px;width:40px;text-align:center;text-shadow:0 2px 0 #123a2f}
+.bonk.yay{width:160px;margin-left:-80px;color:var(--hot)}
 .bonk{font-size:44px;font-weight:700;line-height:1;color:#fff;margin:-22px 0 0 -44px;width:88px;text-align:center;text-shadow:0 0 6px #123a2f,0 2px 0 #123a2f}
 #plane,#plane *{position:absolute;transform-style:preserve-3d}
 #plane{transform:rotateX(60deg)}
@@ -68,13 +70,16 @@ dt{font-size:14px}dd{margin:0;font-size:24px;line-height:1.1;font-weight:700;fon
 #books [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 #acts button{flex:1;border-radius:10px;background:var(--key);font-weight:700;min-height:50px}
 #acts #shake{background:var(--hot);color:#2b1708}
+#acts #dodge.go{background:#e8483a;color:#fff;animation:go .25s infinite alternate}
+@keyframes go{to{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#acts #dodge.go{animation:none}}
 #note{margin:8px 0 0;font-size:14px}
 [hidden]{display:none!important}
 </style>
 <section id="panel">
-  <dl id="nums"><div><dt>每分鐘轉數</dt><dd id="rpm">0</dd></div><div><dt>圈數</dt><dd id="turns">0</dd></div><div><dt>最快</dt><dd id="best">0</dd></div><div><dt>掉書</dt><dd id="drops">0</dd></div><div><dt>中粉筆</dt><dd id="hits">0</dd></div></dl>
+  <dl id="nums"><div><dt>每分鐘轉數</dt><dd id="rpm">0</dd></div><div><dt>圈數</dt><dd id="turns">0</dd></div><div><dt>最快</dt><dd id="best">0</dd></div><div><dt>掉書</dt><dd id="drops">0</dd></div><div><dt>中／閃粉筆</dt><dd id="hits">0／0</dd></div></dl>
   <div id="books"></div>
-  <div id="acts"><button id="shake">開啟搖一搖</button><button id="flick">轉一下</button></div>
+  <div id="acts"><button id="shake">開啟搖一搖</button><button id="flick">轉一下</button><button id="dodge">閃！</button></div>
   <p id="note" role="status" hidden></p>
 </section>
 <script>
@@ -87,15 +92,26 @@ const B=[
  ['英文','第四冊','#b96a00','<path d="M6 70 24 14l18 56M12 52h24M56 14v56h14q16 0 16-15T70 41H56h10q14 0 14-14T66 14z"/>'],
  ['歷史','第一冊','#74459a','<path d="M8 72h84M14 62h72M18 30h64L50 8zM26 32v28M42 32v28M58 32v28M74 32v28"/>']];
 const L=[[0,'快停了，再搖！'],[70,'手感還行'],[140,'隔壁同學開始看你'],[230,'全班都在看'],[320,'老師也停下來看'],[395,'書要起飛了！']];
-let a=-25,w=200,turns=0,drops=0,best=0,book=0,live=false,begun=false,hits=0,fast=0,long=0,cool=0,hold=0,jolt=0,nf=0,ps=[],mode='spin',ft=0,wob=0,last=0,said='';
+let dg=-1,dside=1,dxNow=0,dA=100,dodges=0,pend=null,a=-25,w=200,turns=0,drops=0,best=0,book=0,live=false,begun=false,hits=0,fast=0,long=0,cool=0,hold=0,jolt=0,nf=0,ps=[],mode='spin',ft=0,wob=0,last=0,said='';
 try{best=+localStorage.getItem('spin-best')||0;book=(+localStorage.getItem('spin-book')||0)%4}catch{}
 const say=t=>{if(performance.now()>=hold&&t!==said){said=t;$('say').textContent=t}};
 const tell=(t,ms)=>{hold=0;say(t);hold=performance.now()+ms};
 // 老師的粉筆
 const K=['#fffdf2','#ffb3c1','#ffe27a','#a9dcff'],R=n=>(Math.random()*2-1)*n;
 function fx(cls,k,o,text=''){const el=document.createElement('div');el.className='fx '+cls;el.style.setProperty('--k',k);el.textContent=text;el.ariaHidden='true';el.style.transform=`translate(${o.x}px,${o.y}px)`;s.append(el);ps.push({el,age:0,r:0,vr:0,vx:0,vy:0,g:0,z:1,...o})}
-function chalk(){const W=s.clientWidth,H=s.clientHeight,left=Math.random()<.5,x=left?-40:W+40,y=H*(.05+Math.random()*.25),bw=$('book').offsetWidth;
- fx('chalk',K[nf++%4],{x,y,x0:x,y0:y,tx:W/2+R(bw*.3),ty:H/2+R(bw*.12),fly:.5,vr:left?900:-900})}
+// 老師先舉手（出現「!」），過一下才丟
+function warn(){const W=s.clientWidth,H=s.clientHeight,left=Math.random()<.5,y=H*(.05+Math.random()*.25);
+ pend={t:.7,left,y};fx('warn','',{x:left?28:W-28,y,max:.8},'!')}
+function chalk(left,y){const W=s.clientWidth,H=s.clientHeight,x=left?-40:W+40,bw=$('book').offsetWidth;
+ fx('chalk',K[nf++%4],{x,y,x0:x,y0:y,tx:W/2+R(bw*.3),ty:H/2+R(bw*.12),fly:.75,vr:left?900:-900})}
+function miss(p,f){p.fly=0;p.max=.8;p.vx=(p.tx-p.x0)/f;p.vy=(p.ty-p.y0)/f+80;p.g=400;
+ fx('bonk yay','',{x:s.clientWidth/2+dxNow,y:p.ty-70,vy:-60,max:.8},'閃過！');
+ dodges++;tell(['老師：哼，算你閃得快','老師：還敢閃！','全班：喔——！'][Math.floor(Math.random()*3)],1400)}
+// 閃：整隻手連書往旁邊躲
+const DUR=.55;
+function dodge(side){if(dg>-.2||mode==='fall')return;
+ const c=ps.find(p=>p.fly>0&&p.el.classList.contains('chalk'));
+ dside=side||(pend?(pend.left?1:-1):c?(c.x0<c.tx?1:-1):-dside);dg=DUR;w*=.94}
 function hit(p){const k=p.el.style.getPropertyValue('--k'),d=p.tx>p.x0?-1:1;
  p.fly=0;p.max=.9;p.vx=d*(140+Math.random()*120);p.vy=-330;p.g=1300;
  for(let i=0;i<8;i++)fx('dust',k,{x:p.tx,y:p.ty,vx:R(170),vy:R(130)-40,z:.5+Math.random()*.7,max:.6});
@@ -103,12 +119,13 @@ function hit(p){const k=p.el.style.getPropertyValue('--k'),d=p.tx>p.x0?-1:1;
  hits++;w*=.55;jolt=1;try{navigator.vibrate?.(60)}catch{}}
 function fly(dt){const old=ps;ps=[];const keep=old.filter(p=>{p.age+=dt;p.r+=p.vr*dt;
   if(p.fly){const q=Math.min(1,p.age/p.fly);p.x=p.x0+(p.tx-p.x0)*q;p.y=p.y0+(p.ty-p.y0)*q-Math.sin(q*Math.PI)*50;p.z=1.7-.7*q;
-   if(q===1){p.age=0;if(mode==='spin')hit(p);else{p.fly=0;p.max=.6;p.vx=(p.tx-p.x0)*2;p.vy=200;p.g=900}}}
+   if(q===1){const f=p.fly;p.age=0;if(mode==='spin'&&Math.abs(dxNow)>dA*.55)miss(p,f);else if(mode==='spin')hit(p);else{p.fly=0;p.max=.6;p.vx=(p.tx-p.x0)*2;p.vy=200;p.g=900}}}
   else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.age>p.max){p.el.remove();return false}p.el.style.opacity=Math.min(1,2*(1-p.age/p.max))}
   p.el.style.transform=`translate(${p.x}px,${p.y}px) rotate(${p.r}deg) scale(${p.z})`;return true});ps=keep.concat(ps)}
-function teacher(r,dt){cool-=dt;long+=dt;fast=r>=380?fast+dt:0;if(cool>0)return;
- if(fast>.8){chalk();cool=2.4;fast=0;tell('老師：轉那麼快是要起飛嗎！',1900)}
- else if(long>20){chalk();cool=Math.max(1.6,5-(long-20)/10);tell(long<32?'老師：還轉！轉多久了！':'老師：你給我到後面罰站！',1900)}}
+function teacher(r,dt){cool-=dt;long+=dt;fast=r>=380?fast+dt:0;if(cool>0||pend)return;
+ const T=t=>tell(!dodges&&!hits?'老師要丟粉筆了！快按「閃」或往下撥':t,1900);
+ if(fast>.8){warn();cool=2.4;fast=0;T('老師：轉那麼快是要起飛嗎！')}
+ else if(long>20){warn();cool=Math.max(1.6,5-(long-20)/10);T(long<32?'老師：還轉！轉多久了！':'老師：你給我到後面罰站！')}}
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 function pick(i){book=i;const b=B[i];$('scene').style.setProperty('--c',b[2]);$('subj').textContent=b[0];$('vol').textContent=b[1];$('art').innerHTML=b[3];
  [...$('books').children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));try{localStorage.setItem('spin-book',i)}catch{}}
@@ -135,12 +152,14 @@ $('shake').onclick=async()=>{
  setTimeout(()=>{if(!live)note(NO)},1200);
 };
 // 手指撥、按鈕、鍵盤
-let px=null;const s=$('stage');
-s.onpointerdown=e=>{px=e.clientX;try{s.setPointerCapture(e.pointerId)}catch{}};
-s.onpointermove=e=>{if(px===null)return;kick((e.clientX-px)*-2.2);px=e.clientX};
+let px=null,py=0,dsw=false;const s=$('stage');
+s.onpointerdown=e=>{px=e.clientX;py=e.clientY;dsw=false;try{s.setPointerCapture(e.pointerId)}catch{}};
+s.onpointermove=e=>{if(px===null)return;if(!dsw&&e.clientY-py>45){dsw=true;dodge()}kick((e.clientX-px)*-2.2);px=e.clientX};
 s.onpointerup=s.onpointercancel=()=>px=null;
 $('flick').onclick=()=>kick(dir()*420);
-addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();kick(dir()*420)}});
+$('dodge').onclick=()=>dodge();
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();kick(dir()*420)}
+ else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();dodge()}else if(e.code==='ArrowLeft'){e.preventDefault();dodge(-1)}else if(e.code==='ArrowRight'){e.preventDefault();dodge(1)}});
 function draw(){
  const v=Math.abs(w);let y=0,rx=0,ry=0;
  if(mode==='fall'){y=ft*ft*1500;ry=ft*260;rx=ft*120}
@@ -148,7 +167,10 @@ function draw(){
  $('plane').style.transform=`translateY(${y}px) rotateX(${60+rx}deg) rotateY(${ry}deg)`;
  $('book').style.transform=`rotateZ(${a}deg)`;
  $('disc').style.opacity=mode==='fall'?0:Math.max(0,Math.min(.6,(v-700)/2200));
- $('rpm').textContent=Math.round(v/6);$('turns').textContent=Math.floor(turns);$('best').textContent=Math.round(best);$('drops').textContent=drops;$('hits').textContent=hits;
+ const el=DUR-dg,e=dg<=0?0:el<.09?el/.09:dg<.16?dg/.16:1;dA=Math.min(s.clientWidth*.3,$('book').offsetWidth*1.1);dxNow=dside*e*dA;
+ s.style.setProperty('--dx',dxNow.toFixed(1)+'px');s.style.setProperty('--dr',(dside*e*9).toFixed(1)+'deg');
+ $('dodge').classList.toggle('go',!!pend||ps.some(p=>p.fly>0&&p.el.classList.contains('chalk')));
+ $('rpm').textContent=Math.round(v/6);$('turns').textContent=Math.floor(turns);$('best').textContent=Math.round(best);$('drops').textContent=drops;$('hits').textContent=hits+'／'+dodges;
 }
 function tick(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
@@ -157,15 +179,16 @@ function tick(t){
   if(begun){w*=Math.exp(-dt*.32);turns+=Math.abs(w)*dt/360;
    const r=Math.abs(w)/6;if(r>best){best=r}
    say(L.filter(l=>r>=l[0]).pop()[1]);teacher(r,dt);
-   if(Math.abs(w)<75){mode='fall';ft=0;drops++;long=fast=0;tell('啊——',900);try{localStorage.setItem('spin-best',best);navigator.vibrate?.(120)}catch{}}}
+   if(Math.abs(w)<75){mode='fall';pend=null;ft=0;drops++;long=fast=0;tell('啊——',900);try{localStorage.setItem('spin-best',best);navigator.vibrate?.(120)}catch{}}}
   a+=w*dt;wob+=dt*9}
- jolt*=Math.exp(-dt*5);fly(dt);draw();requestAnimationFrame(tick);
+ if(pend){pend.t-=dt;if(pend.t<=0){chalk(pend.left,pend.y);pend=null}}
+ dg-=dt;jolt*=Math.exp(-dt*5);fly(dt);draw();requestAnimationFrame(tick);
 }
 const n=new Date();$('date').textContent=`${n.getMonth()+1}月${n.getDate()}日 星期${'日一二三四五六'[n.getDay()]}`;
 addEventListener('pagehide',()=>{try{localStorage.setItem('spin-best',best)}catch{}});
 pick(book);
-const h=window.claude?.hot,start=d=>{if(d&&d.turns){turns=+d.turns||0;drops=+d.drops||0;hits=+d.hits||0}requestAnimationFrame(tick)};
-h?.snapshot?.(()=>({turns,drops,hits}));
+const h=window.claude?.hot,start=d=>{if(d&&d.turns){turns=+d.turns||0;drops=+d.drops||0;hits=+d.hits||0;dodges=+d.dodges||0}requestAnimationFrame(tick)};
+h?.snapshot?.(()=>({turns,drops,hits,dodges}));
 h?.ready?h.ready(start):start(h?.data);
 }
 </script>
