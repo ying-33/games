@@ -182,9 +182,13 @@ $('shake').onclick=async()=>{
  setTimeout(()=>{if(!live)note(NO)},1200);
 };
 // 手指撥、按鈕、鍵盤
-let px=null,py=0,dsw=false;const s=$('stage');
-s.onpointerdown=e=>{px=e.clientX;py=e.clientY;dsw=false;try{s.setPointerCapture(e.pointerId)}catch{}};
-s.onpointermove=e=>{if(px===null)return;if(!dsw&&e.clientY-py>45){dsw=true;dodge()}kick((e.clientX-px)*-2.2);px=e.clientX};
+// 往下撥＝閃：只在粉筆要來的時候算，而且要明顯往下（不是左右撥書）
+let px=null,py=0,sx=0,dsw=false;const s=$('stage');
+const threat=()=>!!pend||ps.some(p=>p.fly>0&&p.el.classList.contains('chalk'));
+s.onpointerdown=e=>{px=sx=e.clientX;py=e.clientY;dsw=false;try{s.setPointerCapture(e.pointerId)}catch{}};
+s.onpointermove=e=>{if(px===null)return;const dy=e.clientY-py;
+ if(!dsw&&dy>50&&dy>2*Math.abs(e.clientX-sx)&&threat()){dsw=true;dodge();px=e.clientX;return}
+ if(!dsw)kick((e.clientX-px)*-2.2);px=e.clientX};
 s.onpointerup=s.onpointercancel=()=>px=null;
 $('flick').onclick=()=>kick(dir()*420);
 $('dodge').onclick=()=>dodge();
@@ -199,7 +203,7 @@ function draw(){
  $('disc').style.opacity=mode==='fall'?0:Math.max(0,Math.min(.6,(v-700)/2200));
  const el=DUR-dg,e=dg<=0?0:el<.09?el/.09:dg<.16?dg/.16:1;dA=Math.min(s.clientWidth*.3,$('book').offsetWidth*1.1);dxNow=dside*e*dA;
  s.style.setProperty('--dx',dxNow.toFixed(1)+'px');s.style.setProperty('--dr',(dside*e*9).toFixed(1)+'deg');
- $('dodge').classList.toggle('go',!!pend||ps.some(p=>p.fly>0&&p.el.classList.contains('chalk')));
+ $('dodge').classList.toggle('go',threat());
  $('rpm').textContent=Math.round(v/6);$('turns').textContent=Math.floor(turns);$('best').textContent=Math.round(best);$('drops').textContent=drops;$('hits').textContent=hits+'／'+dodges;
 }
 function tick(t){
